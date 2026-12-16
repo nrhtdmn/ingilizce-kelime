@@ -4,77 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>YDS Kelime - İngilizce</title>
-<script type="module">
-import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import{getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
-import{getFirestore,doc,setDoc,getDoc}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-const FB_CFG={apiKey:"AIzaSyBD0BwWNj1ypc2oMk_ZndkwlqUsimC8Y4E",authDomain:"yunancaokuyucu.firebaseapp.com",projectId:"yunancaokuyucu",storageBucket:"yunancaokuyucu.firebasestorage.app",messagingSenderId:"434539375134",appId:"1:434539375134:web:2538e78f0d15489c26dc0f"};
-const fbApp=initializeApp(FB_CFG);
-const auth=getAuth(fbApp);
-const db=getFirestore(fbApp);
-const provider=new GoogleAuthProvider();
-let currentUser=null,syncTO=null;
-
-// UYGULAMANIN BULUTU BEKLEMESI ICIN SOZ VERIYORUZ
-window._authReady = new Promise(resolve => { window._authReadyResolve = resolve; });
-
-onAuthStateChanged(auth, async user => {
-  currentUser=user;
-  updateAuthUI(user);
-  if(user){ await pullProgress(); }
-  
-  // BULUTTAN VERI CEKILDIKTEN SONRA UYGULAMAYA CALISMA IZNI VER
-  if(window._authReadyResolve){ window._authReadyResolve(); window._authReadyResolve=null; }
-});
-function updateAuthUI(user){
-  const btn=document.getElementById('auth-btn');
-  const av=document.getElementById('auth-avatar');
-  if(!btn)return;
-  if(user){
-    btn.textContent='Çıkış';btn.onclick=()=>signOut(auth);
-    av.style.display='flex';av.textContent=user.displayName?user.displayName[0].toUpperCase():'?';
-    av.title=user.email;
-  }else{
-    btn.textContent='Giriş';btn.onclick=()=>signInWithPopup(auth,provider).catch(console.error);
-    av.style.display='none';
-  }
-}
-async function pullProgress(){
-  if(!currentUser)return;
-  try{
-    const snap=await getDoc(doc(db,'users',currentUser.uid,'data','progress_nd'));
-    if(!snap.exists())return;
-    const remote=snap.data();
-    const local=JSON.parse(localStorage.getItem('yds_nd_v5')||'{}');
-    
-    // Zaman damgalarini ve tekrar sayilarini kontrol et
-    const remoteTime = remote.lastUpdated || 0;
-    const localTime = local.lastUpdated || 0;
-    const lr=(local.stats?.totalReviews)||0;
-    const rr=(remote.stats?.totalReviews)||0;
-    
-    // Eger buluttaki veri DAHA YENIYSE veya daha cok islem yapilmissa indir
-    if(remoteTime > localTime || rr > lr){
-      localStorage.setItem('yds_nd_v5',JSON.stringify(remote));
-      if(window._appReady){location.reload();}
-    }
-    document.getElementById('sync-dot').style.background='var(--green)';
-  }catch(e){console.error('pull:',e);}
-}
-window.pushProgress=function(){
-  if(!currentUser)return;
-  clearTimeout(syncTO);
-  syncTO=setTimeout(async()=>{
-    try{
-      const data=JSON.parse(localStorage.getItem('yds_nd_v5')||'{}');
-      await setDoc(doc(db,'users',currentUser.uid,'data','progress_nd'),data);
-      const dot=document.getElementById('sync-dot');
-      dot.style.background='var(--green)';
-      setTimeout(()=>dot.style.background='var(--text3)',2000);
-    }catch(e){console.error('push:',e);}
-  },2000);
-};
+<script>
+// Tema sayfa çizilmeden uygulanır (açık/koyu geçişinde parlama olmasın)
+(function(){var t=localStorage.getItem('en_theme')||'dark';if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t;})();
 </script>
+<link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#c9a96e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -122,9 +56,6 @@ button{-webkit-tap-highlight-color:transparent;}
 .sp{font-size:13px;color:var(--text2);background:var(--surface);border:1px solid var(--border);padding:5px 11px;border-radius:999px;}
 .sp strong{color:var(--text);font-weight:600;}
 .sbadge{background:rgba(226,184,103,0.14);border:1px solid rgba(226,184,103,0.35);color:var(--accent);font-size:13px;font-weight:600;padding:5px 12px;border-radius:999px;}
-.auth-avatar{width:32px;height:32px;border-radius:50%;background:var(--accent);color:#1a1408;font-size:14px;font-weight:700;align-items:center;justify-content:center;cursor:default;flex-shrink:0;}
-.auth-wrap{display:flex;align-items:center;gap:7px;flex-shrink:0;}
-.sync-dot{width:8px;height:8px;border-radius:50%;background:var(--text3);transition:background 0.3s;}
 .auth-btn{background:var(--surface);border:1px solid var(--border2);border-radius:10px;color:var(--text);font-size:14px;padding:8px 14px;min-height:38px;cursor:pointer;white-space:nowrap;}
 .auth-btn:hover{background:var(--surface2);}
 
@@ -434,7 +365,7 @@ body[data-phase="L"]{--ph:#f29b5c;}
 .note-box{margin-top:12px;text-align:left;padding:10px 14px;border:1px dashed var(--border2);border-radius:10px;cursor:default;}
 .note-label{font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;}
 .note-text{font-size:15px;color:var(--text);cursor:text;min-height:22px;white-space:pre-wrap;}
-.note-text.empty{color:var(--text3);}
+.note-text.note-empty{color:var(--text3);}
 .note-input{width:100%;background:var(--surface2);border:1px solid var(--accent);border-radius:8px;padding:8px 10px;color:var(--text);font-size:15px;font-family:inherit;resize:vertical;outline:none;}
 .fb-note{font-size:14px;color:var(--accent);margin-top:8px;}
 .fb-note:empty{display:none;}
@@ -492,6 +423,154 @@ body[data-phase="L"]{--ph:#f29b5c;}
 .res-head{font-size:13px;color:var(--text3);margin-bottom:8px;}
 
 /* HAREKETİ AZALT (işletim sistemi ayarına uyar) */
+/* PROFİL + TEMA DÜĞMELERİ */
+.icon-btn{flex-shrink:0;min-width:40px;height:40px;border-radius:10px;border:1px solid var(--border2);background:var(--surface);color:var(--text);font-size:17px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;}
+.icon-btn:hover{background:var(--surface2);}
+.prof-btn{display:inline-flex;align-items:center;gap:6px;max-width:150px;}
+.prof-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.modal-bg{position:fixed;inset:0;z-index:600;background:rgba(0,0,0,0.55);display:none;align-items:flex-start;justify-content:center;padding:60px 14px 20px;overflow-y:auto;}
+.modal-bg.show{display:flex;}
+.modal{width:100%;max-width:460px;background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius-lg);padding:18px;box-shadow:var(--shadow);}
+.modal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+.modal-t{font-size:20px;font-weight:700;}
+.pm-note{font-size:13px;color:var(--text3);margin-bottom:14px;line-height:1.5;}
+.pm-row{display:flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:14px;padding:6px;margin-bottom:8px;background:var(--bg);}
+.pm-row.cur{border-color:var(--accent);}
+.pm-pick{flex:1;min-width:0;display:flex;align-items:center;gap:12px;background:none;border:none;color:var(--text);text-align:left;cursor:pointer;padding:6px;border-radius:10px;font-family:inherit;}
+.pm-pick:hover{background:var(--surface2);}
+.pm-emo{font-size:28px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:var(--surface2);border-radius:12px;flex-shrink:0;}
+.pm-info{display:flex;flex-direction:column;min-width:0;}
+.pm-name{font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pm-meta{font-size:12px;color:var(--text2);}
+.pm-add{margin-top:14px;border-top:1px solid var(--border);padding-top:14px;}
+.pm-sub{font-size:13px;font-weight:600;color:var(--text2);margin-bottom:8px;}
+.pm-emojis{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
+.pm-e{width:40px;height:40px;font-size:20px;border-radius:10px;border:1px solid var(--border);background:var(--bg);cursor:pointer;}
+.pm-e.sel{border-color:var(--accent);background:var(--surface2);box-shadow:0 0 0 2px var(--accent) inset;}
+.pm-addrow{display:flex;gap:8px;}
+.pm-addrow .fi{flex:1;min-width:0;}
+
+/* EXCEL / CSV YÜKLEME */
+.ab2{background:var(--surface2);color:var(--text);border:1px solid var(--border2);}
+.btn-sec.sm{min-height:40px;padding:6px 14px;font-size:14px;}
+.imp-step{margin-bottom:16px;font-size:15px;line-height:1.5;}
+.imp-btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;}
+.imp-hint{font-size:13px;color:var(--text2);margin-top:8px;line-height:1.5;}
+.imp-hint code{background:var(--surface2);padding:1px 6px;border-radius:5px;}
+.imp-sum{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px;}
+.imp-chip{font-size:13px;font-weight:600;padding:5px 11px;border-radius:999px;background:var(--surface2);border:1px solid var(--border);}
+.imp-chip.g{color:var(--green);}
+.imp-chip.y{color:var(--accent);}
+.imp-chip.r{color:var(--red);}
+.imp-tw{overflow-x:auto;border:1px solid var(--border);border-radius:10px;margin-bottom:12px;}
+.imp-tw table{border-collapse:collapse;width:100%;font-size:13px;}
+.imp-tw th,.imp-tw td{padding:6px 9px;text-align:left;border-top:1px solid var(--border);white-space:nowrap;}
+.imp-tw th{background:var(--surface2);border-top:none;color:var(--text2);}
+.imp-opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--border);border-radius:12px;margin-bottom:8px;cursor:pointer;font-size:14px;line-height:1.45;}
+.imp-opt input{margin-top:3px;width:18px;height:18px;accent-color:var(--accent);flex-shrink:0;}
+.imp-opt.danger{border-color:rgba(240,117,117,0.4);}
+.imp-opt.danger b{color:var(--red);}
+.imp-errs{font-size:13px;color:var(--red);margin-bottom:10px;line-height:1.5;}
+
+/* LİSTE GÜNCELLEME BANDI */
+.list-upd{position:fixed;left:50%;bottom:18px;transform:translate(-50%,140%);z-index:500;width:min(560px,calc(100% - 24px));background:var(--surface);border:1px solid var(--accent);border-radius:var(--radius-lg);padding:14px 16px;box-shadow:var(--shadow);display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;font-size:15px;transition:transform 0.3s;}
+.list-upd.show{transform:translate(-50%,0);}
+.list-upd #lu-text{flex:1 1 240px;}
+.lu-btns{display:flex;gap:8px;margin-left:auto;}
+.lu-later{min-height:38px;padding:6px 14px;background:none;border:1px solid var(--border2);border-radius:9px;color:var(--text2);font-size:14px;cursor:pointer;}
+
+/* UYGULAMAYI YÜKLE + İMZA */
+.inst-help{display:none;font-size:14px;line-height:1.6;color:var(--text2);background:var(--surface2);border-radius:12px;padding:12px 14px;margin:4px 0 8px;}
+.inst-help.show{display:block;}
+.inst-help b{color:var(--text);}
+.credit{text-align:center;font-size:13px;color:var(--text3);padding:28px 12px calc(20px + env(safe-area-inset-bottom));}
+.credit a{color:var(--accent);font-weight:600;text-decoration:none;border-bottom:1px solid transparent;}
+.credit a:hover,.credit a:focus-visible{border-bottom-color:var(--accent);}
+
+/* GRAMER */
+.gr-top-card{display:flex;align-items:center;gap:16px;background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius-lg);padding:16px 18px;margin-bottom:14px;}
+.gr-top-info{flex:1;min-width:0;}
+.gr-top-t{font-size:16px;font-weight:600;}
+.gr-top-s{font-size:14px;color:var(--text2);margin-top:8px;}
+.gr-unit{padding:4px 14px 12px;}
+.gr-unit-t{font-size:13px;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;color:var(--lc,var(--accent));margin:10px 2px 8px;}
+.gr-list{display:flex;flex-direction:column;gap:6px;}
+.gr-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);cursor:pointer;font-family:inherit;}
+.gr-item:hover{border-color:var(--border2);background:var(--surface2);}
+.gr-tick{flex-shrink:0;width:26px;height:26px;border-radius:50%;border:2px solid var(--border2);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#14161a;}
+.gr-item.done .gr-tick{background:var(--green);border-color:var(--green);}
+.gr-it{flex:1;min-width:0;display:flex;flex-direction:column;}
+.gr-it-t{font-size:15px;font-weight:600;}
+.gr-it-s{font-size:13px;color:var(--text2);line-height:1.4;}
+.gr-best{font-size:12px;font-weight:600;color:var(--text3);}
+.gr-back{margin-bottom:14px;}
+.gr-crumb{font-size:13px;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;color:var(--lc);}
+.gr-title{font-size:26px;font-weight:700;line-height:1.25;margin:4px 0 6px;}
+.gr-done-badge{font-size:13px;font-weight:600;color:var(--green);vertical-align:middle;margin-left:6px;}
+.gr-sum{font-size:15px;color:var(--text2);margin-bottom:18px;}
+.gr-body{font-size:16px;line-height:1.7;}
+.gr-body p{margin:0 0 14px;}
+.gr-body h3{font-size:18px;font-weight:700;margin:22px 0 10px;color:var(--accent);}
+.gr-body ul{margin:0 0 14px 22px;}
+.gr-body li{margin-bottom:6px;}
+.gr-g{font-weight:600;color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,transparent);padding:0 5px;border-radius:5px;}
+.gr-tw{overflow-x:auto;margin:0 0 16px;border:1px solid var(--border);border-radius:12px;}
+.gr-tw table{border-collapse:collapse;width:100%;font-size:15px;}
+.gr-tw th,.gr-tw td{padding:8px 12px;text-align:left;border-top:1px solid var(--border);vertical-align:top;}
+.gr-tw th{background:var(--surface2);border-top:none;font-size:13px;color:var(--text2);}
+.gr-ex{display:flex;flex-direction:column;gap:8px;margin:0 0 16px;}
+.gr-exr{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--blue);border-radius:12px;padding:10px 12px;}
+.sp-btn{flex-shrink:0;width:38px;height:38px;border-radius:50%;border:1px solid var(--border2);background:var(--surface2);cursor:pointer;font-size:16px;}
+.gr-exg{font-size:17px;font-weight:600;}
+.gr-exp{font-size:13px;color:var(--text3);font-style:italic;}
+.gr-ext{font-size:14px;color:var(--text2);}
+.gr-box{border-radius:12px;padding:12px 14px;margin:0 0 16px;font-size:15px;line-height:1.6;}
+.gr-box .lbl{display:block;margin-bottom:4px;}
+.gr-box.tip{background:color-mix(in srgb,var(--green) 11%,transparent);border:1px solid color-mix(in srgb,var(--green) 35%,transparent);}
+.gr-box.warn{background:color-mix(in srgb,var(--red) 10%,transparent);border:1px solid color-mix(in srgb,var(--red) 35%,transparent);}
+.gr-quiz{margin-top:26px;background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius-lg);padding:16px;}
+.gr-quiz-h{font-size:17px;font-weight:700;margin-bottom:12px;}
+.gr-quiz-h span{font-size:13px;font-weight:400;color:var(--text3);}
+.gr-q{padding:12px 0;border-top:1px solid var(--border);}
+.gr-qt{font-size:15px;font-weight:600;margin-bottom:8px;}
+.gr-opts{display:flex;flex-wrap:wrap;gap:8px;}
+.gr-opt{min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--border2);background:var(--bg);color:var(--text);font-size:15px;cursor:pointer;font-family:inherit;}
+.gr-opt:hover:not(:disabled){background:var(--surface2);}
+.gr-opt.ok{border-color:var(--green);background:color-mix(in srgb,var(--green) 18%,transparent);}
+.gr-opt.bad{border-color:var(--red);background:color-mix(in srgb,var(--red) 15%,transparent);}
+.gr-opt:disabled{cursor:default;}
+.gr-why{font-size:14px;color:var(--text2);margin-top:8px;}
+.gr-ok{color:var(--green);}
+.gr-bad{color:var(--red);}
+.gr-res{margin-top:12px;padding:12px 14px;border-radius:12px;font-size:15px;}
+.gr-res .frow{margin-top:10px;}
+.gr-res.pass{background:color-mix(in srgb,var(--green) 12%,transparent);}
+.gr-res.fail{background:color-mix(in srgb,var(--accent) 12%,transparent);}
+.gr-nav{display:flex;justify-content:space-between;gap:10px;margin:20px 0 10px;}
+.gr-nav .btn-sec{min-height:44px;font-size:14px;max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* AÇIK TEMA */
+html[data-theme="light"]{
+  --bg:#f6f3ec;--surface:#ffffff;--surface2:#ece7dc;
+  --border:rgba(40,30,10,0.12);--border2:rgba(40,30,10,0.24);
+  --text:#1f1c17;--text2:#4a453d;--text3:#6f695f;
+  --accent:#9a6a12;--accent2:#d9b46a;
+  --green:#1d7f47;--red:#c23b3b;--blue:#2564a8;--purple:#6c48c9;
+  --shadow:0 8px 24px rgba(60,45,20,0.12);
+  color-scheme:light;
+}
+html[data-theme="dark"]{color-scheme:dark;}
+html[data-theme="light"] .header{background:rgba(246,243,236,0.92);}
+html[data-theme="light"] .btn-sec:hover{background:#e2dccf;}
+html[data-theme="light"] .tab.active,html[data-theme="light"] .ab:not(.ab2),html[data-theme="light"] .btn-save,
+html[data-theme="light"] .fchip.active,html[data-theme="light"] .fc-btn,html[data-theme="light"] .next-btn,
+html[data-theme="light"] .btn-pri,html[data-theme="light"] .ph-step.active .ph-dot{color:#fff;}
+html[data-theme="light"] .fchip.active b{color:#fff;}
+html[data-theme="light"] .gr-tick{color:#fff;}
+html[data-theme="light"] .modal-bg{background:rgba(40,30,10,0.35);}
+html[data-theme="light"] .lvl-head:hover{background:rgba(0,0,0,0.03);}
+html[data-theme="light"] #st-leech{color:#b4581a !important;}
+
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:0.01ms !important;animation-iteration-count:1 !important;transition-duration:0.01ms !important;}
   .confetti-wrap{display:none;}
@@ -502,6 +581,15 @@ body[data-phase="L"]{--ph:#f29b5c;}
   .hright .sp{display:none;}
   .sbadge{white-space:nowrap;}
   .mode-row{display:grid;grid-template-columns:1fr 1fr;overflow:visible;}
+}
+/* 5 sekme dar ekranda simge + kısa yazı olarak dizilir */
+@media(max-width:640px){
+  .tabs{gap:5px;}
+  .tab{flex-direction:column;font-size:12px;padding:7px 2px;gap:2px;min-width:0;min-height:54px;}
+  .tab-ic{font-size:17px;}
+  .prof-name{display:none;}
+  .gr-title{font-size:22px;}
+  .gr-top-card{flex-direction:column;align-items:stretch;}
 }
 /* MOBİL */
 @media(max-width:520px){
@@ -549,17 +637,15 @@ body[data-phase="L"]{--ph:#f29b5c;}
       <div class="sp">Kalıcı: <strong id="h-perm">0</strong></div>
       <div class="sbadge" id="streak-badge">🔥 0 gün</div>
     </div>
-    <div id="auth-avatar" class="auth-avatar" style="display:none;"></div>
-    <div class="auth-wrap">
-      <div id="sync-dot" class="sync-dot" title="Senkronizasyon"></div>
-      <button id="auth-btn" class="auth-btn">Giriş</button>
-    </div>
+    <button id="theme-btn" class="icon-btn" onclick="toggleTheme()" title="Açık / koyu tema" aria-label="Açık / koyu tema">🌙</button>
+    <button id="prof-btn" class="auth-btn prof-btn" onclick="openProfiles()" title="Profil değiştir"><span id="prof-emo">🦉</span><span id="prof-name" class="prof-name">Profil</span></button>
   </div>
 </div>
 
 <nav class="tabs">
   <button class="tab active" onclick="switchTab('learn',this)"><span class="tab-ic">📖</span>Çalış</button>
   <button class="tab" onclick="switchTab('list',this)"><span class="tab-ic">🗂️</span>Kelimeler</button>
+  <button class="tab" onclick="switchTab('grammar',this)"><span class="tab-ic">📐</span>Gramer</button>
   <button class="tab" onclick="switchTab('stats',this)"><span class="tab-ic">📊</span>İstatistik</button>
   <button class="tab" onclick="switchTab('settings',this)"><span class="tab-ic">⚙️</span>Ayarlar</button>
 </nav>
@@ -636,7 +722,7 @@ body[data-phase="L"]{--ph:#f29b5c;}
           <div class="syn-box" id="fc-syn" style="display:none"></div>
           <div class="note-box" onclick="event.stopPropagation()">
             <div class="note-label">📝 Hafıza ipucum</div>
-            <div class="note-text empty" id="fc-note-text" onclick="editFcNote()">+ Bir çağrışım ekle (ör. "abundant → bol bol abur cubur")</div>
+            <div class="note-text note-empty" id="fc-note-text" onclick="editFcNote()">+ Bir çağrışım ekle (ör. "abundant → bol bol abur cubur")</div>
             <textarea class="note-input" id="fc-note-input" rows="2" placeholder="Bu kelimeyi neyle ilişkilendiriyorsun?" style="display:none" onblur="saveFcNote()"></textarea>
           </div>
         </div>
@@ -764,7 +850,19 @@ body[data-phase="L"]{--ph:#f29b5c;}
       <div class="lc">
         <input type="search" class="si" id="search-input" placeholder="🔍 Kelime veya anlam ara..." oninput="renderListDebounced()">
         <button class="ab" onclick="toggleForm()">+ Ekle</button>
+        <button class="ab ab2" onclick="toggleImport()">⬆ Yükle</button>
       </div>
+    </div>
+    <div class="add-form imp-panel" id="imp-panel">
+      <div class="imp-step"><b>1.</b> Örnek dosyayı indir, kendi kelimelerini yaz.
+        <div class="imp-btns"><button class="btn-sec sm" onclick="downloadSample('xlsx')">📗 Excel örneği</button><button class="btn-sec sm" onclick="downloadSample('csv')">📄 CSV örneği</button></div>
+        <div class="imp-hint">Sütunlar: <b>kelime</b>, okunuş, <b>anlam</b>, tür, örnek, örnek_tr, eş, zıt, not, deste, seviye. Yalnız <b>kelime</b> ve <b>anlam</b> zorunlu. Eş ve zıt anlamları <code>;</code> ile ayır.</div>
+      </div>
+      <div class="imp-step"><b>2.</b> Dosyanı seç (.xlsx, .csv veya .txt).
+        <div class="imp-btns"><button class="btn-save sm" onclick="document.getElementById('imp-file').click()">Dosya seç</button><span id="imp-fname" class="imp-hint"></span></div>
+        <input type="file" id="imp-file" accept=".xlsx,.csv,.tsv,.txt" style="display:none" onchange="readImportFile(this)">
+      </div>
+      <div id="imp-preview"></div>
     </div>
     <div class="add-form" id="add-form">
       <div class="fg">
@@ -786,6 +884,20 @@ body[data-phase="L"]{--ph:#f29b5c;}
     <div class="fchips" id="fchips"></div>
     <div id="word-list"></div>
     <div class="empty" id="empty-state" style="display:none">Kelime yok.<br>Sağ üstten ekle.</div>
+  </div>
+</div>
+
+<!-- GRAMMAR TAB -->
+<div id="tab-grammar" class="view">
+  <div class="list-view">
+    <div id="gr-home">
+      <div class="lh"><div class="lt">Gramer</div>
+        <div class="lc"><input type="search" class="si" id="gr-search" placeholder="🔍 Konu ara... (ör. present perfect, if)" oninput="grRenderHome()"></div>
+      </div>
+      <div id="gr-top"></div>
+      <div id="gr-levels"><div class="empty">Yükleniyor…</div></div>
+    </div>
+    <div id="gr-topic" style="display:none"></div>
   </div>
 </div>
 
@@ -830,6 +942,10 @@ body[data-phase="L"]{--ph:#f29b5c;}
 <!-- SETTINGS TAB -->
 <div id="tab-settings" class="view">
   <div class="sv">
+    <div class="ss"><div class="sl">Uygulama</div>
+      <div class="sr"><div class="sr-t">Uygulamayı yükle<div class="sr-v" id="inst-info">Ana ekrandan / masaüstünden tek dokunuşla açılır, internetsiz çalışır</div></div><button class="btn-save sm" id="inst-btn" onclick="installApp()">Yükle</button></div>
+      <div class="inst-help" id="inst-help"></div>
+    </div>
     <div class="ss"><div class="sl">Deste Ayarları</div>
       <div class="sr"><div><div class="sr-t">Deste başına kelime</div><div class="sr-s">Varsayılan: 15</div></div><input type="number" class="ni" id="set-ds" value="15" min="5" max="50" onchange="saveSetting('deckSize',this.value)"></div>
       <div class="sr"><div><div class="sr-t">Bulanık eşleşme (0-3)</div><div class="sr-s">Yazım hatası toleransı</div></div><input type="number" class="ni" id="set-fz" value="1" min="0" max="3" onchange="saveSetting('fuzzy',this.value)"></div>
@@ -848,18 +964,44 @@ body[data-phase="L"]{--ph:#f29b5c;}
       <div class="sr"><div class="sr-t"><span style="color:var(--accent)">●</span> Aşama 3</div><div class="sr-v">Yazma — moda göre</div></div>
       <div class="sr"><div class="sr-t">Tekrar aralıkları</div><div class="sr-v acc">1→2→4→7→14→30 gün</div></div>
     </div>
+    <div class="ss"><div class="sl">Görünüm ve Profil</div>
+      <div class="sr"><div class="sr-t">Tema</div><select class="dsel" id="set-theme" onchange="setTheme(this.value)"><option value="dark">🌙 Koyu</option><option value="light">☀️ Açık</option><option value="system">Cihaza göre</option></select></div>
+      <div class="sr"><div class="sr-t">Profil<div class="sr-v" id="set-prof-name"></div></div><button class="btn-save sm" onclick="openProfiles()">Profilleri yönet</button></div>
+    </div>
+    <div class="ss"><div class="sl">Kelime Dosyaları</div>
+      <div class="sr"><div class="sr-t">Excel / CSV'den kelime yükle<div class="sr-v">Var olan ilerleme korunur</div></div><button class="btn-save sm" onclick="openImportFromSettings()">Yükle</button></div>
+      <div class="sr"><div class="sr-t">Kelimelerimi Excel olarak indir<div class="sr-v">Düzenleyip yeniden yükleyebilirsin</div></div><button class="btn-save sm" onclick="exportWordsXlsx()">Excel</button></div>
+      <div class="sr" id="undo-row" style="display:none"><div class="sr-t">Son toplu değişikliği geri al<div class="sr-v" id="undo-info"></div></div><button class="btn-save sm" onclick="undoBulk()">Geri al</button></div>
+    </div>
     <div class="ss"><div class="sl">Veri</div>
       <div class="sr"><div class="sr-t">Dışa aktar</div><button class="btn-save sm" onclick="exportData()">JSON</button></div>
       <div class="sr"><div class="sr-t">İçe aktar</div><button class="btn-save sm" onclick="document.getElementById('imp').click()">Yükle</button></div>
       <input type="file" id="imp" accept=".json" style="display:none" onchange="importData(this)">
+      <div class="sr"><div class="sr-t">Kelime listesini güncelle<div class="sr-v">İlerleme korunur</div></div><button class="btn-save sm" onclick="applyListUpdate(true)">Güncelle</button></div>
       <div class="sr"><div class="sr-t">Tüm verileri sıfırla</div><button class="btn-danger" onclick="resetAll()">Sıfırla</button></div>
     </div>
-    <div class="sv-note">Veriler tarayıcının localStorage'ında saklanır.</div>
+    <div class="sv-note">Sunucu yok: bütün veriler yalnız bu cihazda, tarayıcının içinde (IndexedDB) saklanır. Tarayıcı verisini silersen ilerleme de silinir; ara sıra Dışa aktar → JSON ile yedek al.</div>
   </div>
 </div>
+  <footer class="credit"><a href="https://www.instagram.com/nurhatduman/" target="_blank" rel="noopener noreferrer">Nurhat DUMAN</a> tarafından geliştirilmiştir</footer>
 
 <div class="notif" id="notif"></div>
+<div class="list-upd" id="list-upd" role="status"><div id="lu-text"></div><div class="lu-btns"><button class="btn-save sm" onclick="applyListUpdate(false)">Güncelle</button><button class="lu-later" onclick="dismissListUpdate()">Sonra</button></div></div>
 <div class="confetti-wrap" id="confetti-wrap"></div>
+
+<!-- PROFİLLER -->
+<div class="modal-bg" id="prof-modal" onclick="if(event.target===this)closeProfiles()">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pm-title">
+    <div class="modal-h"><div class="modal-t" id="pm-title">Profiller</div><button class="icon-btn" id="pm-close" onclick="closeProfiles()" aria-label="Kapat">✕</button></div>
+    <div class="pm-note">Her profilin ilerlemesi ayrıdır ve yalnız bu cihazda, bu tarayıcıda saklanır.</div>
+    <div id="pm-list"></div>
+    <div class="pm-add">
+      <div class="pm-sub">Yeni profil</div>
+      <div class="pm-emojis" id="pm-emojis"></div>
+      <div class="pm-addrow"><input class="fi" id="pm-new" maxlength="24" placeholder="Ad (ör. Ayşe)" onkeydown="if(event.key==='Enter')addProfile()"><button class="btn-save" onclick="addProfile()">Ekle</button></div>
+    </div>
+  </div>
+</div>
 
 <!-- LOADING -->
 <div id="loading-screen" class="loading-screen" style="display:none;">
@@ -869,7 +1011,120 @@ body[data-phase="L"]{--ph:#f29b5c;}
 </div>
 
 <script>
-const STORE='yds_nd_v5';
+// ── KAYIT: sunucu yok, her şey bu cihazda (IndexedDB) ─────────
+// Bir profilin verisi ~1–2 MB tuttuğu için localStorage (≈5 MB) birden fazla profile yetmez.
+const IDB_NAME='kelimebil_en',IDB_STORE='kv';
+let _idb=null;
+function idbOpen(){
+  if(_idb)return _idb;
+  _idb=new Promise((res,rej)=>{
+    if(!('indexedDB' in window)){rej(new Error('IndexedDB yok'));return;}
+    const r=indexedDB.open(IDB_NAME,1);
+    r.onupgradeneeded=()=>r.result.createObjectStore(IDB_STORE);
+    r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);
+  });
+  _idb.catch(()=>{_idb=null;});
+  return _idb;
+}
+async function idbReq(mode,fn){
+  const db=await idbOpen();
+  return new Promise((res,rej)=>{const tx=db.transaction(IDB_STORE,mode),q=fn(tx.objectStore(IDB_STORE));q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});
+}
+async function dbGet(k){try{return await idbReq('readonly',s=>s.get(k));}catch(e){const r=localStorage.getItem(k);return r?JSON.parse(r):undefined;}}
+async function dbSet(k,v){try{await idbReq('readwrite',s=>s.put(v,k));}catch(e){try{localStorage.setItem(k,JSON.stringify(v));}catch(e2){notify('Kayıt yapılamadı: depolama dolu');}}}
+async function idbWorks(){try{await idbOpen();return true;}catch(e){return false;}}
+async function dbDel(k){try{await idbReq('readwrite',s=>s.delete(k));}catch(e){}localStorage.removeItem(k);}
+
+// ── PROFİLLER: her profilin ilerlemesi ayrı ────────────────────
+const PROF_KEY='en_profiles';
+const PROF_EMOJIS=['🦉','🐬','🦊','🐢','🐝','🦁','🐙','🌻','⭐','🚀','🎧','📚'];
+function profLoad(){
+  let p=null;try{p=JSON.parse(localStorage.getItem(PROF_KEY));}catch(e){}
+  if(!p||!Array.isArray(p.list)||!p.list.length){p={list:[{id:'p1',name:'Profil 1',emoji:'🦉'}],cur:'p1'};localStorage.setItem(PROF_KEY,JSON.stringify(p));}
+  if(!p.list.some(x=>x.id===p.cur))p.cur=p.list[0].id;
+  return p;
+}
+let PROF=profLoad();
+// İlk profil eski sürümün kayıt anahtarını kullanır: mevcut ilerleme kendiliğinden bu profile geçer
+function profKey(id){return id==='p1'?'yds_nd_v5':'yds_nd_v5__'+id;}
+let STORE=profKey(PROF.cur);
+function profSave(){localStorage.setItem(PROF_KEY,JSON.stringify(PROF));}
+function curProf(){return PROF.list.find(x=>x.id===PROF.cur)||PROF.list[0];}
+function renderProfBtn(){const p=curProf();document.getElementById('prof-emo').textContent=p.emoji;document.getElementById('prof-name').textContent=p.name;}
+let _profPick=null,_newEmoji=PROF_EMOJIS[0];
+// Birden fazla profil varsa açılışta "Kim çalışıyor?" diye sorar (oturum boyunca bir kez)
+function profileReady(){
+  renderProfBtn();
+  if(PROF.list.length<2||sessionStorage.getItem('en_prof_ok'))return Promise.resolve();
+  showLoadingScreen(false);
+  return new Promise(res=>{_profPick=res;openProfiles(true);});
+}
+function openProfiles(pick){
+  document.getElementById('pm-title').textContent=pick?'Kim çalışıyor?':'Profiller';
+  document.getElementById('pm-close').style.display=pick?'none':'';
+  renderProfiles();
+  document.getElementById('prof-modal').classList.add('show');
+}
+function closeProfiles(){if(_profPick)return;document.getElementById('prof-modal').classList.remove('show');}
+async function renderProfiles(){
+  const box=document.getElementById('pm-list');
+  box.innerHTML=PROF.list.map(p=>`<div class="pm-row${p.id===PROF.cur?' cur':''}">
+    <button class="pm-pick" onclick="pickProfile('${p.id}')"><span class="pm-emo">${p.emoji}</span><span class="pm-info"><span class="pm-name">${esc(p.name)}</span><span class="pm-meta" id="pmm-${p.id}">…</span></span></button>
+    <button class="icon-btn" title="Adını değiştir" aria-label="Adını değiştir" onclick="renameProfile('${p.id}')">✏️</button>
+    <button class="icon-btn" title="Sil" aria-label="Sil" onclick="deleteProfile('${p.id}')">🗑️</button></div>`).join('');
+  document.getElementById('pm-emojis').innerHTML=PROF_EMOJIS.map(e=>`<button class="pm-e${e===_newEmoji?' sel':''}" onclick="_newEmoji='${e}';renderProfiles()">${e}</button>`).join('');
+  for(const p of PROF.list){
+    const d=p.id===PROF.cur&&S.words&&S.words.length?S:await dbGet(profKey(p.id));
+    const el=document.getElementById('pmm-'+p.id);if(!el)continue;
+    if(!d||!d.words){el.textContent='Henüz başlamadı';continue;}
+    const n=d.words.filter(w=>w.level&&w.level!=='new').length,st=(d.stats&&d.stats.streak)||0;
+    el.textContent=`${n} kelime çalışıldı · 🔥 ${st} gün${p.id===PROF.cur?' · şu an açık':''}`;
+  }
+}
+async function pickProfile(id){
+  sessionStorage.setItem('en_prof_ok','1');
+  if(_profPick){
+    PROF.cur=id;profSave();STORE=profKey(id);renderProfBtn();
+    document.getElementById('prof-modal').classList.remove('show');
+    const r=_profPick;_profPick=null;showLoadingScreen(true);r();return;
+  }
+  if(id===PROF.cur){closeProfiles();return;}
+  await dbSet(STORE,S);PROF.cur=id;profSave();location.reload();
+}
+function addProfile(){
+  const inp=document.getElementById('pm-new'),name=inp.value.trim();
+  if(!name){inp.focus();notify('Profil adı yaz');return;}
+  if(PROF.list.length>=12){notify('En fazla 12 profil');return;}
+  PROF.list.push({id:'p'+Date.now().toString(36),name:name.slice(0,24),emoji:_newEmoji});
+  profSave();inp.value='';renderProfiles();notify('Profil eklendi: '+name);
+}
+function renameProfile(id){
+  const p=PROF.list.find(x=>x.id===id);if(!p)return;
+  const n=prompt('Yeni ad:',p.name);if(!n||!n.trim())return;
+  p.name=n.trim().slice(0,24);profSave();renderProfiles();renderProfBtn();
+}
+async function deleteProfile(id){
+  if(PROF.list.length<2){notify('Son profil silinemez');return;}
+  const p=PROF.list.find(x=>x.id===id);if(!p)return;
+  if(!confirm(`"${p.name}" profili ve bütün ilerlemesi silinecek. Bu geri alınamaz.\n\nDevam edilsin mi?`))return;
+  const k=profKey(id);await dbDel(k);await dbDel(k+'_onceki');await dbDel(k+'_onceki_info');
+  PROF.list=PROF.list.filter(x=>x.id!==id);
+  if(PROF.cur===id){PROF.cur=PROF.list[0].id;profSave();location.reload();return;}
+  profSave();renderProfiles();
+}
+
+// ── TEMA: koyu / açık / cihaza göre ──────────────────────────
+function applyTheme(t){
+  const real=t==='system'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):t;
+  document.documentElement.dataset.theme=real;
+  const b=document.getElementById('theme-btn');if(b)b.textContent=real==='light'?'☀️':'🌙';
+  const s=document.getElementById('set-theme');if(s)s.value=t;
+  const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=real==='light'?'#f6f3ec':'#14161a';
+}
+function setTheme(t){localStorage.setItem('en_theme',t);applyTheme(t);}
+function toggleTheme(){setTheme(document.documentElement.dataset.theme==='light'?'dark':'light');}
+matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>{if((localStorage.getItem('en_theme')||'dark')==='system')applyTheme('system');});
+
 const INTERVALS=[1,2,4,7,14,30];
 
 let S={words:[],decks:[],settings:{deckSize:15,fuzzy:1},stats:{streak:0,lastDate:null,totalReviews:0,dailyLog:{}},monthly:{last:null}};
@@ -900,16 +1155,23 @@ let C={active:false,queue:[],idx:0,answered:false,correct:0,total:0,form:''};
 
 const SETTING_DEFAULTS={deckSize:15,fuzzy:1,writeMode:'strict',dailyGoal:20,autoSpeak:true,remind:false,remindHour:19};
 
-const WORDS_URL='/ingilizce-kelime/kelimeler.json';
+const WORDS_URL='kelimeler.json';
 
 async function load(){
   showLoadingScreen(true);
-  
-  // HAYATI ONEM TASIYAN KISIM: Bulut verisinin inmesini bekle!
-  await window._authReady;
 
-  // 1. Önce localStorage'daki ilerlemeyi yükle
-  try{const r=localStorage.getItem(STORE);if(r)S=JSON.parse(r);}catch(e){}
+  applyTheme(localStorage.getItem('en_theme')||'dark');
+  // Birden fazla profil varsa önce kimin çalışacağını sor
+  await profileReady();
+
+  // 1. Bu profilin ilerlemesini yükle (eski localStorage verisi varsa IndexedDB'ye taşı)
+  try{
+    let d=await dbGet(STORE);
+    const old=localStorage.getItem(STORE);
+    if(!d&&old){d=JSON.parse(old);await dbSet(STORE,d);}
+    if(old&&d&&await idbWorks())localStorage.removeItem(STORE);
+    if(d)S=d;
+  }catch(e){console.error('Kayıt okunamadı:',e);}
   if(!S.settings)S.settings={deckSize:15,fuzzy:1};
   if(!S.stats)S.stats={streak:0,lastDate:null,totalReviews:0,dailyLog:{}};
   if(!S.stats.dailyLog)S.stats.dailyLog={};
@@ -943,8 +1205,8 @@ async function load(){
     S.decks=data.decks||[];
     if(!S.settings.deckSize) S.settings=Object.assign({},SETTING_DEFAULTS,data.settings||{});
     
-    // BURASI ONEMLI: persist() kullanmiyoruz, yoksa bulutu aninda ezer. Sadece yerel hafizaya yaziyoruz.
-    localStorage.setItem(STORE, JSON.stringify(S));
+    S.listSeen=S.words.length;
+    await dbSet(STORE,S);
     
     notify('Kelimeler yüklendi ✓');
   }catch(err){
@@ -962,9 +1224,8 @@ function showLoadingScreen(show){
 }
 
 function persist(){
-  S.lastUpdated = Date.now(); // Islemin yapildigi gercek zamani muhurle
-  localStorage.setItem(STORE,JSON.stringify(S));
-  if(window.pushProgress) window.pushProgress();
+  S.lastUpdated = Date.now();
+  dbSet(STORE,S); // IndexedDB, nesnenin o anki kopyasını hemen alır
 }
 function saveSetting(k,v){S.settings[k]=parseInt(v);persist();notify('Kaydedildi');}
 function saveSettingRaw(k,v){S.settings[k]=v;persist();notify('Kaydedildi');}
@@ -1205,8 +1466,8 @@ function fcNext(){D.fcIdx++;showFCCard();}
 function renderFcNote(word){
   const t=document.getElementById('fc-note-text'),inp=document.getElementById('fc-note-input');
   inp.style.display='none';t.style.display='';
-  if(word.note){t.textContent=word.note;t.classList.remove('empty');}
-  else{t.textContent='+ Bir çağrışım ekle (ör. "abundant → bol bol abur cubur")';t.classList.add('empty');}
+  if(word.note){t.textContent=word.note;t.classList.remove('note-empty');}
+  else{t.textContent='+ Bir çağrışım ekle (ör. "abundant → bol bol abur cubur")';t.classList.add('note-empty');}
 }
 function editFcNote(){
   const w=S.words.find(x=>x.id===D.fcList[D.fcIdx]);if(!w)return;
@@ -2116,13 +2377,482 @@ function switchTab(tab,el){
   document.getElementById('tab-'+tab).classList.add('active');
   if(tab==='list')renderList();
   if(tab==='stats')renderStats();
+  if(tab==='grammar')grOpen();
+  if(tab==='settings'){refreshUndo();refreshInstall();}
 }
 
 // ── DATA ──────────────────────────────────────────────────
 function notify(msg){const n=document.getElementById('notif');n.textContent=msg;n.classList.add('show');setTimeout(()=>n.classList.remove('show'),2200);}
-function exportData(){const b=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='yds-'+today()+'.json';a.click();}
-function importData(input){const f=input.files[0];if(!f)return;const r=new FileReader();r.onload=e=>{try{const d=JSON.parse(e.target.result);if(d.words){S=d;persist();renderList();updateHeader();startSession();notify(d.words.length+' kelime yüklendi');}}catch(e){notify('Hata');}};r.readAsText(f);input.value='';}
-function resetAll(){if(!confirm('Tüm veriler silinecek!'))return;S={words:[],decks:[],settings:S.settings,stats:{streak:0,lastDate:null,totalReviews:0,dailyLog:{}},monthly:{last:null}};persist();renderList();updateHeader();startSession();notify('Sıfırlandı');}
+function exportData(){dlBlob(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}),'yds-'+curProf().name+'-'+today()+'.json');}
+function importData(input){const f=input.files[0];if(!f)return;const r=new FileReader();r.onload=async e=>{try{const d=JSON.parse(e.target.result);if(d.words){await saveUndo('JSON içe aktarma');resetModes();S=d;persist();renderList();updateHeader();startSession();notify(d.words.length+' kelime yüklendi');}}catch(e){notify('Hata');}};r.readAsText(f);input.value='';}
+async function resetAll(){
+  if(!confirm(`"${curProf().name}" profilindeki tüm kelimeler ve ilerleme silinecek.\n(Ayarlar → "Son toplu değişikliği geri al" ile geri dönebilirsin.)`))return;
+  await saveUndo('Tüm verileri sıfırlama');resetModes();
+  S={words:[],decks:[],settings:S.settings,stats:{streak:0,lastDate:null,totalReviews:0,dailyLog:{}},monthly:{last:null},grammar:S.grammar};
+  persist();renderList();updateHeader();startSession();refreshUndo();notify('Sıfırlandı');
+}
+function dlBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name.replace(/[\\/:*?"<>|]/g,'');document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);}
+
+// ── YEDEK VE GERİ ALMA (her toplu işlemden önce) ──────────────
+async function saveUndo(what){await dbSet(STORE+'_onceki',S);await dbSet(STORE+'_onceki_info',{what,when:Date.now()});}
+async function refreshUndo(){
+  const p=curProf();document.getElementById('set-prof-name').textContent=p.emoji+' '+p.name;
+  const info=await dbGet(STORE+'_onceki_info'),row=document.getElementById('undo-row');
+  if(!info){row.style.display='none';return;}
+  row.style.display='';document.getElementById('undo-info').textContent=`${info.what} · ${new Date(info.when).toLocaleString('tr-TR')}`;
+}
+async function undoBulk(){
+  const prev=await dbGet(STORE+'_onceki');if(!prev){refreshUndo();return;}
+  const info=await dbGet(STORE+'_onceki_info')||{};
+  if(!confirm(`"${info.what||'Son değişiklik'}" öncesine dönülecek. O zamandan beri yaptığın çalışmalar da geri alınır.\n\nDevam edilsin mi?`))return;
+  await dbSet(STORE,prev);await dbDel(STORE+'_onceki');await dbDel(STORE+'_onceki_info');location.reload();
+}
+
+// ── KELİME LİSTESİ GÜNCELLEME (ilerleme korunur) ──────────────
+// kelimeler.json'a yeni kelime eklenirse altta uyarı çıkar. Kelimeler önce kimlikle (id),
+// sonra yazılışla eşleştirilir; eşleşen kelimenin tekrar adımı, tarihi, notu vb. aynen kalır.
+const PROGRESS_KEYS=['streakCount','reviewStep','nextReview','level','lapses','note','addedDate'];
+const LIST_DECK=/^(en_|ox)/; // hazır listenin desteleri; diğerleri kullanıcının kendi desteleri
+function wKey(s){return (s||'').trim().toLowerCase().replace(/\s+/g,' ');}
+async function fetchList(){const r=await fetch(WORDS_URL,{cache:'no-cache'});if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();if(!d.words||!d.decks)throw new Error('format');return d;}
+function missingCount(data){const ids=new Set(S.words.map(w=>w.id)),keys=new Set(S.words.map(w=>wKey(w.word)));return data.words.filter(w=>!ids.has(w.id)&&!keys.has(wKey(w.word))).length;}
+async function checkListUpdate(){
+  if(!S.words||!S.words.length||S.customList)return;
+  try{
+    const data=await fetchList();const n=missingCount(data);
+    if(n>0&&S.listSeen!==data.words.length){
+      document.getElementById('lu-text').textContent=`Kelime listesinde ${n} yeni kelime var. İlerlemen korunarak eklensin mi?`;
+      document.getElementById('list-upd').classList.add('show');
+    }
+  }catch(e){}
+}
+function hideListBanner(){document.getElementById('list-upd').classList.remove('show');}
+async function dismissListUpdate(){hideListBanner();try{const d=await fetchList();S.listSeen=d.words.length;persist();}catch(e){}}
+function mergeList(data){
+  const oldDeck={};S.decks.forEach(d=>oldDeck[d.id]=d);
+  const byId={},byKey={};S.words.forEach(w=>{byId[w.id]=byId[w.id]||w;const k=wKey(w.word);if(!byKey[k])byKey[k]=w;});
+  const used=new Set();let kept=0;
+  const fromComplete={},fromActive={};
+  const words=data.words.map(nw=>{
+    const w=Object.assign({},nw);
+    let ow=byId[nw.id];if(ow&&(used.has(ow)||wKey(ow.word)!==wKey(nw.word)))ow=null;
+    if(!ow){ow=byKey[wKey(nw.word)];if(ow&&used.has(ow))ow=null;}
+    if(ow){
+      used.add(ow);PROGRESS_KEYS.forEach(k=>{if(ow[k]!==undefined)w[k]=ow[k];});
+      if(ow.level&&ow.level!=='new')kept++;
+      const st=(oldDeck[ow.deckId]||{}).status;
+      if(st==='complete')fromComplete[nw.deckId]=(fromComplete[nw.deckId]||0)+1;
+      if(st==='active')fromActive[nw.deckId]=(fromActive[nw.deckId]||0)+1;
+    }
+    return w;
+  });
+  const listDeckIds=new Set(data.decks.map(d=>d.id));
+  // Kullanıcının kendi eklediği kelimeler ve listeden çıkmış ama çalışılmış kelimeler kalır
+  const ids=new Set(words.map(w=>w.id));
+  const extra=S.words.filter(w=>!used.has(w)&&(!LIST_DECK.test(w.deckId)||(w.level&&w.level!=='new'))).map((w,i)=>{
+    const c=Object.assign({},w);if(ids.has(c.id))c.id='u'+Date.now()+'_'+i;ids.add(c.id);return c;});
+  const size={};words.forEach(w=>size[w.deckId]=(size[w.deckId]||0)+1);
+  const decks=data.decks.map(nd=>{
+    const d=Object.assign({},nd),od=oldDeck[nd.id];
+    d.status=(fromComplete[nd.id]&&fromComplete[nd.id]===size[nd.id])?'complete':'locked';
+    d.completedDate=d.status==='complete'?((od&&od.completedDate)||today()):null;
+    return d;
+  });
+  const extraDeckIds=new Set(extra.map(w=>w.deckId));
+  S.decks.forEach(d=>{if(!listDeckIds.has(d.id)&&(extraDeckIds.has(d.id)||!LIST_DECK.test(d.id)))decks.push(Object.assign({},d,{status:d.status==='active'?'locked':d.status}));});
+  // Aktif deste: eski aktif destenin kelimelerinin çoğunun bulunduğu deste, yoksa ilk bitmemiş deste
+  const open=decks.filter(d=>d.status!=='complete');
+  let act=open.slice().sort((a,b)=>(fromActive[b.id]||0)-(fromActive[a.id]||0))[0];
+  if(act&&!fromActive[act.id])act=open[0];
+  if(act)act.status='active';
+  return {words:words.concat(extra),decks,kept,added:missingCount(data)};
+}
+async function applyListUpdate(ask){
+  if(ask&&!confirm('Kelime listesi güncellenecek. Öğrendiğin kelimelerin ilerlemesi korunur. Devam edilsin mi?'))return;
+  hideListBanner();
+  try{
+    const data=await fetchList();
+    await saveUndo('Kelime listesi güncelleme');
+    const r=mergeList(data);
+    resetModes();
+    S.words=r.words;S.decks=r.decks;S.listSeen=data.words.length;S.customList=false;
+    persist();renderList();updateHeader();startSession();refreshUndo();
+    notify(`${r.added} kelime eklendi · ${r.kept} kelimenin ilerlemesi korundu`);
+  }catch(e){console.error('Liste güncellenemedi:',e);notify('Liste güncellenemedi');}
+}
+
+// ── UYGULAMAYI YÜKLE (PWA) ────────────────────────────────
+let INSTALL_EVT=null;
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('service-worker.js').catch(e=>console.warn('SW:',e));
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL_EVT=e;refreshInstall();});
+window.addEventListener('appinstalled',()=>{INSTALL_EVT=null;refreshInstall();notify('Uygulama yüklendi 🎉');});
+function refreshInstall(){
+  const b=document.getElementById('inst-btn'),i=document.getElementById('inst-info');if(!b)return;
+  if(isStandalone()){b.style.display='none';i.textContent='✓ Uygulama olarak açık';return;}
+  b.style.display='';
+}
+async function installApp(){
+  const h=document.getElementById('inst-help');
+  if(INSTALL_EVT){
+    INSTALL_EVT.prompt();
+    const r=await INSTALL_EVT.userChoice.catch(()=>({}));
+    INSTALL_EVT=null;if(r.outcome==='accepted')h.classList.remove('show');
+    refreshInstall();return;
+  }
+  const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(ua.includes('Macintosh')&&navigator.maxTouchPoints>1);
+  let msg;
+  if(location.protocol==='file:')msg='Dosya doğrudan açıldığı için yüklenemiyor. Uygulamayı web adresinden (ör. GitHub Pages) aç, sonra tekrar dene.';
+  else if(ios)msg='<b>iPhone / iPad:</b> Safari\'de alttaki <b>Paylaş</b> düğmesine (kare ve yukarı ok) dokun → <b>Ana Ekrana Ekle</b> → <b>Ekle</b>.';
+  else if(/Android/.test(ua))msg='<b>Android:</b> Chrome\'da sağ üstteki <b>⋮</b> menüsü → <b>Uygulamayı yükle</b> ya da <b>Ana ekrana ekle</b>.';
+  else if(/Firefox/.test(ua))msg='Firefox masaüstünde uygulama yüklemeyi desteklemiyor. Chrome veya Edge ile açıp tekrar dene.';
+  else if(/Safari/.test(ua)&&!/Chrome|Edg/.test(ua))msg='<b>Mac Safari:</b> menüden <b>Dosya → Dock\'a Ekle</b>.';
+  else msg='<b>Bilgisayar (Chrome / Edge):</b> adres çubuğunun sağındaki <b>yükle simgesine</b> (⊕ veya monitör) tıkla. Görünmüyorsa <b>⋮</b> menüsü → <b>Yayınla, kaydet ve paylaş → Sayfayı uygulama olarak yükle</b> (Edge: <b>Uygulamalar → Bu siteyi uygulama olarak yükle</b>).';
+  h.innerHTML=msg;h.classList.add('show');
+}
+
+// ── EXCEL / CSV (kütüphanesiz: .xlsx aslında bir zip dosyasıdır) ──
+const IMP_HEAD=['kelime','okunuş','anlam','tür','örnek','örnek_tr','eş','zıt','not','deste','seviye'];
+const IMP_MAP={word:['kelime','ingilizce','english','word'],phonetic:['okunuş','okunus','telaffuz','phonetic','pronunciation'],meaning:['anlam','anlamı','türkçe','turkce','meaning'],
+  pos:['tür','tur','kelime türü','pos'],example:['örnek','ornek','örnek cümle','example'],exampleTr:['örnek_tr','örnek tr','örnek (tr)','örnek türkçe','ornek_tr','example_tr','çeviri'],
+  syn:['eş','es','eş anlam','eş anlamlılar','synonyms','syn'],ant:['zıt','zit','zıt anlam','antonyms','ant'],note:['not','ipucu','hafıza ipucu','note'],deck:['deste','konu','deck'],level:['seviye','level']};
+const SAMPLE_ROWS=[
+  ['abundant','/əˈbʌndənt/','bol, bereketli','s.','Fresh water is abundant in this region.','Bu bölgede tatlı su boldur.','plentiful','scarce','abundant → bol bol abur cubur','Örnek deste','B2'],
+  ['achieve','/əˈtʃiːv/','başarmak, elde etmek','f.','She worked hard to achieve her goals.','Hedeflerine ulaşmak için çok çalıştı.','accomplish; attain','fail','','Örnek deste','B1'],
+  ['journey','/ˈdʒɜːni/','yolculuk','i.','The journey took six hours by train.','Yolculuk trenle altı saat sürdü.','trip; voyage','','','Örnek deste','A2'],
+  ['quickly','/ˈkwɪkli/','hızlıca, çabucak','zf.','He quickly closed the door.','Kapıyı hızlıca kapattı.','fast; rapidly','slowly','','Örnek deste','A1'],
+  ['take off','/teɪk ɒf/','havalanmak; (giysi) çıkarmak','f.','The plane will take off at noon.','Uçak öğlen havalanacak.','','land','','Örnek deste','A2']];
+function normHead(s){return String(s||'').trim().toLocaleLowerCase('tr').replace(/\s+/g,' ');}
+function splitList(s){return s?s.split(/[;|]/).map(x=>x.trim()).filter(Boolean):[];}
+function parseCSV(text){
+  text=text.replace(/^﻿/,'').replace(/^sep=.\r?\n/i,'');
+  const first=text.split(/\r?\n/)[0]||'';
+  const d=[';',',','\t'].sort((a,b)=>first.split(b).length-first.split(a).length)[0];
+  const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(q){if(ch==='"'){if(text[i+1]==='"'){f+='"';i++;}else q=false;}else f+=ch;}
+    else if(ch==='"'&&f==='')q=true;
+    else if(ch===d){row.push(f);f='';}
+    else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f='';}
+    else f+=ch;
+  }
+  if(f!==''||row.length){row.push(f);rows.push(row);}
+  return rows.filter(r=>r.some(c=>c.trim()!==''));
+}
+function csvLine(r){return r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(';');}
+function unzipIndex(buf){
+  const dv=new DataView(buf);let e=-1;
+  for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-65557);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break;}}
+  if(e<0)throw new Error('Geçerli bir .xlsx dosyası değil');
+  const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const files={},dec=new TextDecoder();
+  for(let k=0;k<n;k++){
+    const method=dv.getUint16(p+10,true),csize=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),off=dv.getUint32(p+42,true);
+    const name=dec.decode(new Uint8Array(buf,p+46,nl));
+    const lnl=dv.getUint16(off+26,true),lxl=dv.getUint16(off+28,true);
+    files[name]={method,data:new Uint8Array(buf,off+30+lnl+lxl,csize)};
+    p+=46+nl+xl+cl;
+  }
+  return files;
+}
+async function zipText(f){
+  if(!f)return null;let d=f.data;
+  if(f.method===8){
+    if(!('DecompressionStream' in window))throw new Error('Bu tarayıcı .xlsx açamıyor; dosyayı CSV olarak kaydet.');
+    d=new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  }
+  return new TextDecoder().decode(d);
+}
+function colIdx(ref){const m=/^([A-Z]+)/.exec(ref||'');if(!m)return -1;let n=0;for(const ch of m[1])n=n*26+(ch.charCodeAt(0)-64);return n-1;}
+async function parseXLSX(buf){
+  const z=unzipIndex(buf),P=new DOMParser(),xml=s=>P.parseFromString(s,'application/xml');
+  const ss=[];const ssx=await zipText(z['xl/sharedStrings.xml']);
+  if(ssx)[...xml(ssx).getElementsByTagName('si')].forEach(si=>ss.push([...si.getElementsByTagName('t')].filter(t=>t.parentNode.nodeName!=='rPh').map(t=>t.textContent).join('')));
+  let path='xl/worksheets/sheet1.xml';
+  try{
+    const sh=xml(await zipText(z['xl/workbook.xml'])).getElementsByTagName('sheet')[0],rid=sh.getAttribute('r:id');
+    const rel=[...xml(await zipText(z['xl/_rels/workbook.xml.rels'])).getElementsByTagName('Relationship')].find(r=>r.getAttribute('Id')===rid);
+    if(rel){const t=rel.getAttribute('Target');path=t.startsWith('/')?t.slice(1):'xl/'+t.replace(/^\.\//,'');}
+  }catch(e){}
+  if(!z[path])path=Object.keys(z).find(k=>/^xl\/worksheets\/[^/]+\.xml$/.test(k));
+  if(!path)throw new Error('Dosyada çalışma sayfası bulunamadı');
+  const rows=[];
+  [...xml(await zipText(z[path])).getElementsByTagName('row')].forEach(r=>{
+    const row=[];
+    [...r.getElementsByTagName('c')].forEach(c=>{
+      const t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0];let val='';
+      if(t==='s')val=v?(ss[+v.textContent]||''):'';
+      else if(t==='inlineStr')val=[...c.getElementsByTagName('t')].map(x=>x.textContent).join('');
+      else val=v?v.textContent:'';
+      const ci=colIdx(c.getAttribute('r'));row[ci>=0?ci:row.length]=val;
+    });
+    rows.push(Array.from(row,x=>x==null?'':String(x)));
+  });
+  return rows.filter(r=>r.some(c=>c.trim()!==''));
+}
+function crc32(u8){let crc=0xFFFFFFFF;for(let i=0;i<u8.length;i++){let c=(crc^u8[i])&0xFF;for(let k=0;k<8;k++)c=c&1?(c>>>1)^0xEDB88320:c>>>1;crc=(crc>>>8)^c;}return (crc^0xFFFFFFFF)>>>0;}
+function zipStore(files){
+  const enc=new TextEncoder(),parts=[],central=[];let off=0;
+  for(const f of files){
+    const name=enc.encode(f.name),data=enc.encode(f.text),crc=crc32(data);
+    const lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint16(12,0x21,true);
+    lh.setUint32(14,crc,true);lh.setUint32(18,data.length,true);lh.setUint32(22,data.length,true);lh.setUint16(26,name.length,true);
+    parts.push(lh.buffer,name,data);
+    const ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint16(14,0x21,true);
+    ch.setUint32(16,crc,true);ch.setUint32(20,data.length,true);ch.setUint32(24,data.length,true);ch.setUint16(28,name.length,true);ch.setUint32(42,off,true);
+    central.push(ch.buffer,name);off+=30+name.length+data.length;
+  }
+  const csize=central.reduce((s,b)=>s+b.byteLength,0),end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);end.setUint32(12,csize,true);end.setUint32(16,off,true);
+  return new Blob([...parts,...central,end.buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function xEsc(s){return String(s??'').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function colName(i){let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26);}return s;}
+function makeXlsx(rows,widths){
+  const NS='http://schemas.openxmlformats.org/spreadsheetml/2006/main',RNS='http://schemas.openxmlformats.org/officeDocument/2006/relationships',PR='http://schemas.openxmlformats.org/package/2006/relationships';
+  const sd=rows.map((r,ri)=>`<row r="${ri+1}">`+r.map((c,ci)=>`<c r="${colName(ci)}${ri+1}" t="inlineStr"${ri===0?' s="1"':''}><is><t xml:space="preserve">${xEsc(c)}</t></is></c>`).join('')+'</row>').join('');
+  const cols='<cols>'+widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')+'</cols>';
+  const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  return zipStore([
+    {name:'[Content_Types].xml',text:X+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'},
+    {name:'_rels/.rels',text:X+`<Relationships xmlns="${PR}"><Relationship Id="rId1" Type="${RNS}/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+    {name:'xl/workbook.xml',text:X+`<workbook xmlns="${NS}" xmlns:r="${RNS}"><sheets><sheet name="Words" sheetId="1" r:id="rId1"/></sheets></workbook>`},
+    {name:'xl/_rels/workbook.xml.rels',text:X+`<Relationships xmlns="${PR}"><Relationship Id="rId1" Type="${RNS}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${RNS}/styles" Target="styles.xml"/></Relationships>`},
+    {name:'xl/styles.xml',text:X+`<styleSheet xmlns="${NS}"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>`},
+    {name:'xl/worksheets/sheet1.xml',text:X+`<worksheet xmlns="${NS}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${cols}<sheetData>${sd}</sheetData></worksheet>`}
+  ]);
+}
+const XLSX_W=[20,18,28,8,40,36,18,18,24,24,8];
+function downloadSample(kind){
+  const rows=[IMP_HEAD,...SAMPLE_ROWS];
+  if(kind==='xlsx')dlBlob(makeXlsx(rows,XLSX_W),'ornek-kelime-listesi.xlsx');
+  else dlBlob(new Blob(['﻿'+rows.map(csvLine).join('\r\n')],{type:'text/csv;charset=utf-8'}),'ornek-kelime-listesi.csv');
+}
+function exportWordsXlsx(){
+  const dk={};S.decks.forEach(d=>dk[d.id]=d);
+  const rows=[IMP_HEAD,...S.words.map(w=>{const d=dk[w.deckId]||{};return [w.word,w.phonetic||'',w.meaning,w.pos||posOf(w.meaning)||'',w.example||'',w.exampleTr||'',(w.syn||[]).join('; '),(w.ant||[]).join('; '),w.note||'',d.baseName||d.name||'',d.level||''];})];
+  dlBlob(makeXlsx(rows,XLSX_W),`ingilizce-kelimelerim-${curProf().name}-${today()}.xlsx`);
+  notify(S.words.length+' kelime Excel dosyasına aktarıldı');
+}
+
+// Yükleme paneli
+let IMP=null;
+function toggleImport(force){
+  const p=document.getElementById('imp-panel'),on=force!==undefined?force:!p.classList.contains('vis');
+  p.classList.toggle('vis',on);if(on)document.getElementById('add-form').classList.remove('vis');
+}
+function openImportFromSettings(){switchTab('list',document.querySelectorAll('.tab')[1]);toggleImport(true);window.scrollTo({top:0});}
+async function readImportFile(input){
+  const f=input.files[0];input.value='';if(!f)return;
+  document.getElementById('imp-fname').textContent=f.name;
+  const box=document.getElementById('imp-preview');box.innerHTML='<div class="imp-hint">Okunuyor…</div>';
+  try{
+    const buf=await f.arrayBuffer();let rows,warn='';
+    if(/\.xls$/i.test(f.name))throw new Error('Eski .xls biçimi okunamıyor. Excel\'de "Farklı Kaydet → Excel Çalışma Kitabı (.xlsx)" seç.');
+    if(/\.xlsx$/i.test(f.name))rows=await parseXLSX(buf);
+    else{
+      let text;
+      try{text=new TextDecoder('utf-8',{fatal:true}).decode(buf);}
+      catch(e){text=new TextDecoder('windows-1254').decode(buf);warn='Dosya UTF-8 değil; Türkçe harfler ve okunuş işaretleri bozulmuş olabilir. Excel\'de "CSV UTF-8" ya da .xlsx olarak kaydetmeni öneririm.';}
+      rows=parseCSV(text);
+    }
+    IMP=buildImport(rows);IMP.warn=warn;renderImportPreview();
+  }catch(e){console.error(e);IMP=null;box.innerHTML=`<div class="imp-errs">Dosya okunamadı: ${esc(e.message)}</div>`;}
+}
+function buildImport(rows){
+  if(!rows.length)throw new Error('Dosya boş');
+  const head=rows[0].map(normHead);let map={},hasHead=false;
+  for(const [k,names] of Object.entries(IMP_MAP)){const i=head.findIndex(h=>names.includes(h));if(i>=0){map[k]=i;hasHead=true;}}
+  if(hasHead&&(map.word===undefined||map.meaning===undefined))throw new Error('"kelime" ve "anlam" sütunları bulunamadı. Örnek dosyadaki başlıkları kullan.');
+  if(!hasHead)map={word:0,phonetic:1,meaning:2,pos:3,example:4,exampleTr:5,syn:6,ant:7,note:8,deck:9,level:10};
+  const have=new Map();S.words.forEach(w=>{const k=wKey(w.word);if(!have.has(k))have.set(k,w);});
+  const seen=new Set(),items=[],errs=[];let dupFile=0;
+  (hasHead?rows.slice(1):rows).forEach((r,ri)=>{
+    const g=k=>map[k]===undefined?'':String(r[map[k]]??'').trim();
+    const word=g('word'),meaning=g('meaning'),line=ri+(hasHead?2:1);
+    if(!word&&!meaning)return;
+    if(!word||!meaning){errs.push(`${line}. satır: ${!word?'kelime':'anlam'} boş`);return;}
+    const k=wKey(word);if(seen.has(k)){dupFile++;return;}seen.add(k);
+    const lv=g('level').toUpperCase();
+    items.push({word,meaning,phonetic:g('phonetic'),pos:g('pos'),example:g('example'),exampleTr:g('exampleTr'),
+      syn:splitList(g('syn')),ant:splitList(g('ant')),note:g('note'),deck:g('deck'),
+      level:/^(A1|A2|B1|B2|C1|C2)$/.test(lv)?lv:'',exists:have.get(k)||null});
+  });
+  return {items,errs,dupFile,newN:items.filter(i=>!i.exists).length,oldN:items.filter(i=>i.exists).length};
+}
+function renderImportPreview(){
+  const I=IMP,box=document.getElementById('imp-preview');
+  if(!I.items.length){box.innerHTML=`<div class="imp-errs">Dosyada yüklenecek kelime bulunamadı.${I.errs.length?'<br>'+I.errs.slice(0,5).map(esc).join('<br>'):''}</div>`;return;}
+  const prev=I.items.slice(0,6).map(i=>`<tr><td lang="en">${esc(i.word)}</td><td>${esc(i.meaning)}</td><td>${esc(i.deck||'Yüklenen kelimeler')}</td><td>${i.exists?'Zaten var':'Yeni'}</td></tr>`).join('');
+  box.innerHTML=`
+    <div class="imp-step"><b>3.</b> Kontrol et ve yükle.</div>
+    <div class="imp-sum"><span class="imp-chip">${I.items.length} kelime okundu</span><span class="imp-chip g">${I.newN} yeni</span>
+      ${I.oldN?`<span class="imp-chip y">${I.oldN} zaten listede</span>`:''}${I.errs.length?`<span class="imp-chip r">${I.errs.length} hatalı satır</span>`:''}
+      ${I.dupFile?`<span class="imp-chip">${I.dupFile} tekrar satır atlandı</span>`:''}</div>
+    ${I.warn?`<div class="imp-errs">${esc(I.warn)}</div>`:''}
+    ${I.errs.length?`<div class="imp-errs">${I.errs.slice(0,5).map(esc).join('<br>')}${I.errs.length>5?'<br>…':''}</div>`:''}
+    <div class="imp-tw"><table><thead><tr><th>Kelime</th><th>Anlam</th><th>Deste</th><th>Durum</th></tr></thead><tbody>${prev}</tbody></table></div>
+    ${I.oldN?`<label class="imp-opt"><input type="checkbox" id="imp-upd"><span>Listede zaten olan ${I.oldN} kelimenin bilgilerini dosyadakiyle güncelle. <b>İlerlemeleri korunur.</b></span></label>`:''}
+    <label class="imp-opt"><input type="checkbox" id="imp-front" checked><span>Yeni desteler, şu an çalıştığın destenin hemen ardından gelsin</span></label>
+    <label class="imp-opt"><input type="radio" name="imp-mode" value="add" checked><span><b>Listeye ekle</b> (önerilen)<br>Mevcut ${S.words.length} kelime ve bütün ilerlemen korunur.</span></label>
+    <label class="imp-opt danger"><input type="radio" name="imp-mode" value="replace"><span><b>⚠️ Mevcut listeyi sil, yalnız bu dosyayı kullan</b><br>Bu profildeki ${S.words.length} kelime ve kelime ilerlemen silinir. (Gramer ilerlemesi ve ayarlar kalır.)</span></label>
+    <div class="frow"><button class="btn-save" onclick="applyImport()">Yükle</button><button class="btn-cancel" onclick="cancelImport()">İptal</button></div>`;
+}
+function cancelImport(){IMP=null;document.getElementById('imp-preview').innerHTML='';document.getElementById('imp-fname').textContent='';toggleImport(false);}
+async function applyImport(){
+  if(!IMP)return;
+  const mode=(document.querySelector('input[name="imp-mode"]:checked')||{}).value||'add';
+  const upd=!!(document.getElementById('imp-upd')||{}).checked,front=!!(document.getElementById('imp-front')||{}).checked;
+  if(mode==='replace'&&!confirm(`DİKKAT: "${curProf().name}" profilindeki ${S.words.length} kelime ve bütün kelime ilerlemen SİLİNECEK; yerine dosyadaki ${IMP.items.length} kelime gelecek.\n\nFikrini değiştirirsen Ayarlar → "Son toplu değişikliği geri al" ile dönebilirsin.\n\nDevam edilsin mi?`))return;
+  await saveUndo(mode==='replace'?'Listeyi dosyayla değiştirme':'Excel/CSV yükleme');
+  resetModes();
+  if(mode==='replace'){S.words=[];S.decks=[];S.customList=true;}
+  const size=S.settings.deckSize||15,stamp=Date.now().toString(36);
+  const count={};S.words.forEach(w=>count[w.deckId]=(count[w.deckId]||0)+1);
+  const newDecks=[];let added=0,updated=0,n=0;
+  const deckFor=(base,level)=>{
+    base=base||'Yüklenen kelimeler';
+    const all=S.decks.concat(newDecks);
+    let d=all.find(x=>(x.baseName||x.name)===base&&x.status!=='complete'&&(count[x.id]||0)<size);
+    if(d)return d;
+    const same=all.filter(x=>(x.baseName||x.name)===base).length;
+    d={id:`dk_${stamp}_${newDecks.length}`,name:same?`${base} ${same+1}`:base,baseName:base,level:level||'',createdDate:today(),completedDate:null,status:'locked'};
+    newDecks.push(d);return d;
+  };
+  for(const it of IMP.items){
+    const ex=mode==='add'?it.exists:null;
+    if(ex){
+      if(!upd)continue;
+      ['meaning','phonetic','pos','example','exampleTr','note'].forEach(k=>{if(it[k])ex[k]=it[k];});
+      if(it.syn.length)ex.syn=it.syn;if(it.ant.length)ex.ant=it.ant;
+      updated++;continue;
+    }
+    const d=deckFor(it.deck,it.level);count[d.id]=(count[d.id]||0)+1;
+    const w={id:`u${stamp}_${n++}`,deckId:d.id,word:it.word,meaning:it.meaning,phonetic:it.phonetic,example:it.example,exampleTr:it.exampleTr,
+      streakCount:0,reviewStep:0,nextReview:null,level:'new',addedDate:today()};
+    if(it.pos)w.pos=it.pos;if(it.syn.length)w.syn=it.syn;if(it.ant.length)w.ant=it.ant;if(it.note)w.note=it.note;
+    S.words.push(w);added++;
+  }
+  if(newDecks.length){
+    const ai=S.decks.findIndex(d=>d.status==='active');
+    if(front&&ai>=0)S.decks.splice(ai+1,0,...newDecks);else S.decks.push(...newDecks);
+  }
+  if(!S.decks.some(d=>d.status==='active')){const f=S.decks.find(d=>d.status!=='complete');if(f)f.status='active';}
+  persist();cancelImport();renderList();updateHeader();startSession();refreshUndo();
+  notify(`${added} kelime eklendi${updated?` · ${updated} güncellendi`:''}${newDecks.length?` · ${newDecks.length} yeni deste`:''}`);
+}
+
+// ── GRAMER ─────────────────────────────────────────────────
+// İçerik gramer.json'dan gelir (araclar/gramer/*.md → araclar/gramer.py). Her konunun sonunda
+// kısa bir test var; %60 ve üstü doğru yapılınca konu "tamamlandı" sayılır ve profilde saklanır.
+let GR=null,GR_FLAT=[],GR_EX=[],GR_CUR=null;
+function grState(){if(!S.grammar)S.grammar={done:{},last:null,best:{}};if(!S.grammar.best)S.grammar.best={};return S.grammar;}
+function grInline(s){return esc(s).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/`([^`]+)`/g,'<span class="gr-g" lang="en">$1</span>');}
+async function grOpen(){
+  if(!GR){
+    try{
+      const r=await fetch('gramer.json');if(!r.ok)throw new Error('HTTP '+r.status);
+      GR=await r.json();GR_FLAT=[];
+      GR.levels.forEach(l=>l.units.forEach(u=>u.topics.forEach(t=>GR_FLAT.push({t,l:l.level,u:u.title}))));
+    }catch(e){console.error('Gramer yüklenemedi:',e);document.getElementById('gr-levels').innerHTML='<div class="empty">Gramer içeriği yüklenemedi.</div>';return;}
+  }
+  if(GR_CUR)return;
+  grRenderHome();
+}
+function grNextId(){const st=grState();const n=GR_FLAT.find(x=>!st.done[x.t.id]);return n?n.t.id:null;}
+function grText(t){return (t.title+' '+t.summary+' '+t.blocks.map(b=>b.t==='ex'?b.x.map(e=>e.join(' ')).join(' '):b.t==='table'?[b.head,...b.rows].flat().join(' '):Array.isArray(b.x)?b.x.join(' '):b.x).join(' ')).toLowerCase();}
+let GR_OPEN_LVL=null;
+function grRenderHome(){
+  if(!GR)return;
+  const st=grState(),q=(document.getElementById('gr-search').value||'').trim().toLowerCase();
+  const doneN=GR_FLAT.filter(x=>st.done[x.t.id]).length,total=GR_FLAT.length;
+  const nxt=grNextId(),nx=nxt&&GR_FLAT.find(x=>x.t.id===nxt),pct=total?Math.round(doneN/total*100):0;
+  document.getElementById('gr-top').innerHTML=q?'':`<div class="gr-top-card">
+    <div class="gr-top-info"><div class="gr-top-t">${doneN} / ${total} konu tamamlandı</div><div class="mini-bar"><i style="width:${pct}%"></i></div>
+    <div class="gr-top-s">${nx?`Sıradaki: <b>${esc(nx.l)} · ${esc(nx.t.title)}</b>`:'Bütün konuları bitirdin 🎉'}</div></div>
+    ${nx?`<button class="btn-save" onclick="grShow('${nx.t.id}')">${doneN?'Devam et':'Başla'} →</button>`:''}</div>`;
+  const box=document.getElementById('gr-levels');
+  if(q){
+    const hits=GR_FLAT.filter(x=>grText(x.t).includes(q));
+    box.innerHTML=hits.length?`<div class="res-head">${hits.length} konu bulundu</div><div class="gr-list">${hits.map(x=>grItem(x,st)).join('')}</div>`:'<div class="empty">Eşleşen konu yok.</div>';
+    return;
+  }
+  if(GR_OPEN_LVL===null)GR_OPEN_LVL=nx?nx.l:GR.levels[0].level;
+  box.innerHTML=GR.levels.map(l=>{
+    const ts=GR_FLAT.filter(x=>x.l===l.level),d=ts.filter(x=>st.done[x.t.id]).length,p=ts.length?Math.round(d/ts.length*100):0,open=GR_OPEN_LVL===l.level;
+    return `<section class="lvl-sec${open?' open':''}" style="--lc:${LVL_COLOR[l.level]||'var(--text3)'}">
+      <button class="lvl-head" onclick="GR_OPEN_LVL=GR_OPEN_LVL==='${l.level}'?'':'${l.level}';grRenderHome()">
+        <div class="lvl-badge">${l.level}</div>
+        <div class="lvl-info"><div class="lvl-title">${l.level} · ${esc(l.name)}</div>
+          <div class="lvl-meta">${l.units.length} ünite · ${ts.length} konu · ${d} tamamlandı</div>
+          <div class="mini-bar"><i style="width:${p}%"></i></div></div>
+        <span class="chev">▶</span>
+      </button>
+      <div class="lvl-body">${open?l.units.map(u=>`<div class="gr-unit"><div class="gr-unit-t">${esc(u.title)}</div><div class="gr-list">${u.topics.map(t=>grItem(GR_FLAT.find(x=>x.t===t),st)).join('')}</div></div>`).join(''):''}</div>
+    </section>`;
+  }).join('');
+}
+function grItem(x,st){
+  const done=st.done[x.t.id],best=st.best[x.t.id];
+  return `<button class="gr-item${done?' done':''}" onclick="grShow('${x.t.id}')">
+    <span class="gr-tick">${done?'✓':''}</span>
+    <span class="gr-it"><span class="gr-it-t">${esc(x.t.title)}</span><span class="gr-it-s">${esc(x.t.summary)}</span></span>
+    ${best!==undefined?`<span class="gr-best">%${best}</span>`:''}<span class="chev">▶</span></button>`;
+}
+function grBlock(b){
+  switch(b.t){
+    case 'p':return `<p>${grInline(b.x)}</p>`;
+    case 'h':return `<h3>${grInline(b.x)}</h3>`;
+    case 'ul':return `<ul>${b.x.map(i=>`<li>${grInline(i)}</li>`).join('')}</ul>`;
+    case 'table':{const head=b.head.some(c=>c)?`<thead><tr>${b.head.map(c=>`<th>${grInline(c)}</th>`).join('')}</tr></thead>`:'';
+      return `<div class="gr-tw"><table>${head}<tbody>${b.rows.map(r=>`<tr>${r.map(c=>`<td>${grInline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;}
+    case 'ex':return `<div class="gr-ex">${b.x.map(e=>{const i=GR_EX.push(e[0])-1;
+      return `<div class="gr-exr"><button class="sp-btn" aria-label="Dinle" onclick="speak(GR_EX[${i}],event)">🔊</button><div><div class="gr-exg" lang="en">${esc(e[0])}</div>${e[1]?`<div class="gr-exp">${esc(e[1])}</div>`:''}<div class="gr-ext">${esc(e[2])}</div></div></div>`;}).join('')}</div>`;
+    case 'tip':return `<div class="gr-box tip"><b class="lbl">💡 İpucu</b>${grInline(b.x)}</div>`;
+    case 'warn':return `<div class="gr-box warn"><b class="lbl">⚠️ Sık yapılan hata</b>${grInline(b.x)}</div>`;
+  }
+  return '';
+}
+function grShow(id){
+  const i=GR_FLAT.findIndex(x=>x.t.id===id);if(i<0)return;
+  const {t,l,u}=GR_FLAT[i],st=grState();
+  GR_CUR={id,i,ans:{},right:0};GR_EX=[];st.last=id;
+  const prev=GR_FLAT[i-1],next=GR_FLAT[i+1];
+  const quiz=t.quiz.map((q,qi)=>`<div class="gr-q" id="grq-${qi}"><div class="gr-qt">${qi+1}. ${grInline(q.q)}</div>
+    <div class="gr-opts">${q.o.map((o,oi)=>`<button class="gr-opt" onclick="grAnswer(${qi},${oi})">${grInline(o)}</button>`).join('')}</div><div class="gr-why"></div></div>`).join('');
+  const el=document.getElementById('gr-topic');
+  el.innerHTML=`<button class="btn-cancel gr-back" onclick="grHome()">← Konular</button>
+    <div class="gr-crumb" style="--lc:${LVL_COLOR[l]||'var(--accent)'}">${l} · ${esc(u)}</div>
+    <h2 class="gr-title">${esc(t.title)}${st.done[id]?' <span class="gr-done-badge">✓ Tamamlandı</span>':''}</h2>
+    <div class="gr-sum">${grInline(t.summary)}</div>
+    <div class="gr-body">${t.blocks.map(grBlock).join('')}</div>
+    <div class="gr-quiz"><div class="gr-quiz-h">✏️ Kendini dene <span>(${t.quiz.length} soru · %60 ve üstü = tamamlandı)</span></div>${quiz}<div id="gr-result"></div></div>
+    <div class="gr-nav">${prev?`<button class="btn-sec" onclick="grShow('${prev.t.id}')">← ${esc(prev.t.title)}</button>`:'<span></span>'}${next?`<button class="btn-sec" onclick="grShow('${next.t.id}')">${esc(next.t.title)} →</button>`:''}</div>`;
+  document.getElementById('gr-home').style.display='none';el.style.display='block';
+  window.scrollTo({top:0});persist();
+}
+function grAnswer(qi,oi){
+  if(!GR_CUR||GR_CUR.ans[qi]!==undefined)return;
+  const q=GR_FLAT[GR_CUR.i].t.quiz[qi],ok=oi===q.a;
+  GR_CUR.ans[qi]=oi;if(ok)GR_CUR.right++;
+  const box=document.getElementById('grq-'+qi),btns=box.querySelectorAll('.gr-opt');
+  btns.forEach((b,bi)=>{b.disabled=true;if(bi===q.a)b.classList.add('ok');else if(bi===oi)b.classList.add('bad');});
+  box.querySelector('.gr-why').innerHTML=(ok?'<b class="gr-ok">✓ Doğru.</b> ':'<b class="gr-bad">✗ Yanlış.</b> ')+(q.w?grInline(q.w):'');
+  const t=GR_FLAT[GR_CUR.i].t;
+  if(Object.keys(GR_CUR.ans).length===t.quiz.length){
+    const st=grState(),n=t.quiz.length,r=GR_CUR.right,pass=r>=Math.ceil(n*0.6),pc=Math.round(r/n*100);
+    st.best[t.id]=Math.max(st.best[t.id]||0,pc);
+    if(pass&&!st.done[t.id])st.done[t.id]=today();
+    persist();
+    const next=GR_FLAT[GR_CUR.i+1];
+    document.getElementById('gr-result').innerHTML=`<div class="gr-res ${pass?'pass':'fail'}"><b>${r} / ${n} doğru</b> · ${pass?'Konu tamamlandı ✓':'Konuyu bir kez daha oku, sonra tekrar dene.'}
+      <div class="frow">${pass&&next?`<button class="btn-save" onclick="grShow('${next.t.id}')">Sonraki konu →</button>`:''}<button class="btn-cancel" onclick="grShow('${t.id}')">Tekrar çöz</button></div></div>`;
+    if(pass&&typeof confetti==='function')confetti();
+  }
+}
+function grHome(){GR_CUR=null;document.getElementById('gr-topic').style.display='none';document.getElementById('gr-home').style.display='block';grRenderHome();window.scrollTo({top:0});}
 
 // ── DECK PICKER ───────────────────────────────────────────
 function openDeckPicker(){
@@ -2251,7 +2981,7 @@ function renderCalendar(){
 }
 
 // ── INIT ──────────────────────────────────────────────────
-load().then(()=>{updateHeader();updateStreak();startSession();window._appReady=true;checkReminder();});
+load().then(()=>{updateHeader();updateStreak();startSession();window._appReady=true;checkReminder();checkListUpdate();refreshUndo();refreshInstall();});
 </script>
 
 
